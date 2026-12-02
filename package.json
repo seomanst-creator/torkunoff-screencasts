@@ -1,0 +1,14 @@
+{
+  "name": "torkunoff-playwright-screencasts",
+  "version": "1.0.0",
+  "description": "Automated 9:16 Playwright screencasts + FFmpeg MP4 pipeline for Torkunoff SEO Shorts (N02-N50)",
+  "scripts": {
+    "install:browsers": "npx playwright install chromium",
+    "record": "node record.js",
+    "record:all": "node record.js --all",
+    "convert": "node lib/convert.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
