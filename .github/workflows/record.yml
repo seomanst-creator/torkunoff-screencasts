@@ -1,0 +1,71 @@
+name: Record Screencasts (Playwright + FFmpeg)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Что записать?'
+        required: true
+        default: 'single'
+        type: choice
+        options:
+          - single
+          - block
+          - all
+      target:
+        description: 'Номер ролика (например N48) или блока (1, 2, 3, 4). Для all оставьте пустым'
+        required: false
+        default: 'N48'
+        type: string
+      sheets_url:
+        description: 'Ссылка на Google Таблицу (нужна только для Блока 1 или all)'
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install dependencies & Playwright Chromium
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Record screencasts
+        env:
+          SHEETS_URL: ${{ github.event.inputs.sheets_url }}
+        run: |
+          mkdir -p output_mp4 screenshots
+          if [ "${{ github.event.inputs.mode }}" = "all" ]; then
+            node record.js --all
+          elif [ "${{ github.event.inputs.mode }}" = "block" ]; then
+            node record.js --block "${{ github.event.inputs.target }}"
+          else
+            node record.js "${{ github.event.inputs.target }}"
+          fi
+
+      - name: Upload MP4 videos & 2x covers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screencasts-${{ github.event.inputs.mode }}-${{ github.event.inputs.target || 'all' }}
+          path: |
+            output_mp4/
+            screenshots/
+          retention-days: 14
